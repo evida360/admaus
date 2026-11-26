@@ -128,6 +128,11 @@ test("bot access: only current members can be added, levels are checked", async 
   assert.equal((await call("PUT", "/admin/api/bots/b1/access", { everyone: "all", people: {} }, { cookie })).status, 400);
   assert.equal((await call("PUT", "/admin/api/bots/b1/access", { everyone: "none", people: { "mira@acme.test": "view" } }, { cookie })).status, 200);
   assert.deepEqual(core.calls.at(-1), ["access", "b1", { everyone: "none", people: { "mira@acme.test": "view" } }]);
+  // adam has never signed in (the fake server only knows mira): he is introduced before the bot is shared with him
+  const pairingsBefore = protocol.calls.length;
+  assert.equal((await call("PUT", "/admin/api/bots/b1/access", { everyone: "none", people: { "adam@acme.test": "chat", "mira@acme.test": "view" } }, { cookie })).status, 200);
+  assert.deepEqual(protocol.calls.slice(pairingsBefore), [["pairing", "adam@acme.test", "admin"]], "only the person the server hasn't met");
+  assert.deepEqual(core.calls.at(-1)[0], "access");
   assert.equal((await call("PUT", "/admin/api/bots/b2/access", { everyone: "chat", people: {} }, { cookie })).status, 403, "personal MausBot");
   assert.equal((await call("PUT", "/admin/api/bots/nope/access", { everyone: "chat", people: {} }, { cookie })).status, 404);
 });

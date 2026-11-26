@@ -162,6 +162,14 @@ export function createWeb({ config, store, protocol, core, codes, workspace, now
         if (!["view", "chat", "edit"].includes(level)) fail(400, "Invalid access level.");
         people[address] = level;
       }
+      // The server shares a bot only with people it has met (who signed in at least once). Introduce anyone it hasn't:
+      // one pairing at their current role, redeemed and signed out at once.
+      const met = new Set(((await core.people(actor.token)).people ?? []).map((p) => String(p.email).toLowerCase()));
+      for (const address of Object.keys(people)) {
+        if (met.has(address)) continue;
+        const intro = await core.token(await protocol.pairing(address, members[address].role));
+        await core.logout(intro.token);
+      }
       const result = await core.setAccess(actor.token, access[1], { everyone: body.everyone, people });
       return send(res, 200, { access: result.bot?.access ?? null });
     }

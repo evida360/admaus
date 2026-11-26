@@ -55,3 +55,5 @@ What the server enforces, summarised from its `docs/team-cloud.md`:
 - A new bot is shared with nobody but its maker and the admins until it is shared.
 - Members can create bots of their own, limited to what Can edit allows.
 - Each person's own MausBot assistant is theirs alone. The admin panel does not list or share it.
+- The server shares a bot only with people it has met. When the panel adds someone who has never signed in, admaus
+  introduces them first (one pairing at their role, signed out at once), so invitations and sharing can happen in any order.
