@@ -31,6 +31,7 @@ network alias), so the calls never leave the host.
 
 | Path | Goes to |
 |---|---|
+| `/` without a MausBot session cookie | redirect to `/team` (in Team mode the app's own sign-in page only offers the team to browsers that signed in before) |
 | `/team`, `/team/*` | admaus: member sign-in |
 | `/admin`, `/admin/*` | admaus: admin panel |
 | `/cloud/team/<id>/people…` | admaus: the admin panel's People page (the app's "Invite someone" opens its invite box) |

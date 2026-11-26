@@ -7,6 +7,17 @@
 	tls /tls/fullchain.pem /tls/privkey.pem
 	encode zstd gzip
 
+	# Someone opening the site without a MausBot session gets the workspace sign-in, not the app's pairing-code form
+	# (in Team mode the app only offers "sign in to the team" to a browser that has signed in before).
+	@signedOut {
+		method GET
+		path /
+		not header_regexp Cookie "omb_session_[^=;]+="
+	}
+	handle @signedOut {
+		redir * /team 302
+	}
+
 	# The workspace Admin: sign-in pages, the admin panel, links the server builds from its Admin address,
 	# and the server's own signed calls to the Admin.
 	@admaus path /team /team/* /admin /admin/* /cloud /cloud/* /api/cloud/machines/* /api/cloud/pages/* /api/bug-reports /api/bug-reports/*
