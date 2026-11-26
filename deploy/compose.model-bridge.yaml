@@ -1,0 +1,22 @@
+# Optional: an OpenAI-compatible model server on the Docker host (vLLM, llama.cpp, an LLM gateway...).
+# The MausBot server accepts plain-HTTP model endpoints only on loopback, so a small Caddy sidecar listens on
+# 127.0.0.1:8090 and the server shares its network namespace.
+#   docker compose -f compose.yaml -f compose.model-bridge.yaml up -d
+# Set MODEL_UPSTREAM (default host.docker.internal:8090) and OPENAI_COMPAT_API_KEY in .env.
+services:
+  model-bridge:
+    image: ${CADDY_IMAGE:-caddy:2.8-alpine}
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "http://127.0.0.1:8090", "--to", "${MODEL_UPSTREAM:-host.docker.internal:8090}"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  omb:
+    network_mode: "service:model-bridge"
+    depends_on:
+      model-bridge:
+        condition: service_started
+        restart: true
+    environment:
+      OPENAI_COMPAT_URL: http://127.0.0.1:8090/v1
+      OPENAI_COMPAT_API_KEY: ${OPENAI_COMPAT_API_KEY:-}

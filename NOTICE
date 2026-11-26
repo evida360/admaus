@@ -1,0 +1,23 @@
+admaus
+Copyright 2026 The admaus contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+admaus is an independent project. It is not affiliated with, endorsed by, or sponsored by
+the OpenMausBot project, its maintainer, or Supamaus Software Private Limited.
+
+admaus talks to the OpenMausBot server (https://github.com/milind-soni/OpenMausBot,
+Apache License 2.0) over the server's documented HTTP interfaces. The request-signing
+formulas it implements are described in that project's open-source files
+server/cloud-home.ts, server/cloud-team-roster.ts and server/cloud-team-policy.ts.
+admaus contains no code from that project's source-available enterprise/ directory and
+does not use, bypass or replace its license-key checks.
+
+"OpenMausBot", "MausBot" and the mascot are trademarks of their owner and are used here
+only to describe compatibility.
+
+The admin pages draw a few icons from Lucide (https://lucide.dev), ISC License,
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of
+Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+At runtime the pages also load the MausBot app's own stylesheet from the server they
+are deployed next to; it is not part of this repository.

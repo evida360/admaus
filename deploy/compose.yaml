@@ -1,0 +1,102 @@
+# admaus: an OpenMausBot server in Team mode, its workspace Admin, and one TLS edge on one origin.
+#   https://DOMAIN:PORT/        the MausBot app (unchanged upstream image)
+#   https://DOMAIN:PORT/team    members sign in
+#   https://DOMAIN:PORT/admin   owners and admins manage the workspace
+# See docs/deployment.md. Everything lives in this project's volumes; `docker compose down -v` removes it all.
+name: admaus
+
+services:
+  omb:
+    image: ${OMB_IMAGE:?set OMB_IMAGE in .env}
+    restart: unless-stopped
+    init: true
+    shm_size: 512m
+    volumes:
+      - omb-data:/data
+      - edge:/run/openmausbot
+    environment:
+      OMB_TUNNEL_SOCKET: /run/openmausbot/http.sock
+      OMB_WEBHOOK_SOCKET: /run/openmausbot/hooks.sock
+      OMB_PUBLIC_URL: https://${DOMAIN}:${PORT}
+      OMB_WEBHOOK_PUBLIC_URL: https://${DOMAIN}:${PORT}
+      OMB_SERVER_NAME: ${TEAM_NAME}
+      OMB_CLOUD_ROLE: team
+      OMB_CLOUD_TEAM_ID: ${TEAM_ID}
+      OMB_CLOUD_TEAM_NAME: ${TEAM_NAME}
+      OMB_CLOUD_MACHINE_ID: ${MACHINE_ID}
+      OMB_CLOUD_BOOTSTRAP_SECRET: ${BOOTSTRAP_SECRET:?run setup.sh}
+      # The Admin answers on the same public origin (the edge routes its paths), so every link the server builds
+      # from this address (/cloud/team/...) lands on /team. No server file is patched.
+      OMB_CLOUD_ADMIN_URL: https://${DOMAIN}:${PORT}
+      TZ: ${TZ:-UTC}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  admin:
+    # Runs on the server image's own Node.js: no extra image to pull. The code is mounted read-only.
+    image: ${OMB_IMAGE}
+    restart: unless-stopped
+    init: true
+    entrypoint: ["node", "/srv/admaus/src/main.mjs", "serve"]
+    volumes:
+      - ../admin:/srv/admaus:ro
+      - admin-data:/data
+    environment:
+      ADMAUS_PUBLIC_URL: https://${DOMAIN}:${PORT}
+      ADMAUS_TEAM_ID: ${TEAM_ID}
+      ADMAUS_TEAM_NAME: ${TEAM_NAME}
+      ADMAUS_MACHINE_ID: ${MACHINE_ID}
+      ADMAUS_SECRET: ${BOOTSTRAP_SECRET}
+      ADMAUS_DATA_DIR: /data/admaus
+      ADMAUS_SMTP_URL: ${ADMAUS_SMTP_URL:-}
+      ADMAUS_SMTP_FROM: ${ADMAUS_SMTP_FROM:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  edge:
+    image: ${CADDY_IMAGE:-caddy:2.8-alpine}
+    restart: unless-stopped
+    ports:
+      - "${PORT}:${PORT}"
+    environment:
+      DOMAIN: ${DOMAIN}
+      PORT: ${PORT}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls:/tls:ro
+      - edge:/run/openmausbot
+      - edge-data:/data
+    networks:
+      default:
+        # the server and the Admin reach each other at the public address through this edge
+        aliases: ["${DOMAIN}"]
+
+  # A certificate by DNS-01 when ports 80/443 cannot be reached from the internet (docs/deployment.md):
+  #   docker compose --profile certbot run --rm certbot
+  certbot:
+    image: ${CERTBOT_IMAGE:-certbot/certbot:latest}
+    profiles: ["certbot"]
+    user: "${UID_GID:-1000:1000}"
+    stdin_open: true
+    tty: true
+    command: ["certonly", "--manual", "--preferred-challenges", "dns", "-d", "${DOMAIN}",
+              "--config-dir", "/le/config", "--work-dir", "/le/work", "--logs-dir", "/le/logs",
+              "--register-unsafely-without-email", "--agree-tos", "--keep-until-expiring"]
+    volumes:
+      - ./letsencrypt:/le
+
+volumes:
+  omb-data:
+  admin-data:
+  edge-data:
+  edge:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: mode=1777,size=1m

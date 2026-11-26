@@ -1,0 +1,13 @@
+{
+  "name": "admaus",
+  "version": "0.1.0",
+  "description": "Self-hosted workspace admin for OpenMausBot servers in Team mode",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/main.mjs serve",
+    "test": "node --test test/"
+  }
+}

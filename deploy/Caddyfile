@@ -1,0 +1,28 @@
+{
+	# The certificate comes from ./tls (see docs/deployment.md); no ACME and no listener on port 80 here.
+	auto_https disable_redirects
+}
+
+{$DOMAIN}:{$PORT} {
+	tls /tls/fullchain.pem /tls/privkey.pem
+	encode zstd gzip
+
+	# The workspace Admin: sign-in pages, the admin panel, links the server builds from its Admin address,
+	# and the server's own signed calls to the Admin.
+	@admaus path /team /team/* /admin /admin/* /cloud /cloud/* /api/cloud/machines/* /api/cloud/pages/* /api/bug-reports /api/bug-reports/*
+	handle @admaus {
+		reverse_proxy admin:9080
+	}
+
+	handle /hooks/* {
+		reverse_proxy unix//run/openmausbot/hooks.sock
+	}
+
+	# Everything else is the MausBot app and its API.
+	handle {
+		reverse_proxy unix//run/openmausbot/http.sock {
+			flush_interval -1
+			header_up -Accept-Encoding
+		}
+	}
+}
